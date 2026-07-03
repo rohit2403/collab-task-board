@@ -28,7 +28,11 @@ export const env = {
     refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN ?? '7d',
   },
   // Public base URL of THIS server (used to build OAuth redirect URIs).
-  serverUrl: process.env.SERVER_URL ?? `http://localhost:${process.env.PORT ?? 4000}`,
+  // Render injects RENDER_EXTERNAL_URL automatically for deployed services.
+  serverUrl:
+    process.env.SERVER_URL ??
+    process.env.RENDER_EXTERNAL_URL ??
+    `http://localhost:${process.env.PORT ?? 4000}`,
   // Where the browser lands after a successful OAuth handshake (SPA route).
   oauthSuccessRedirect:
     process.env.OAUTH_SUCCESS_REDIRECT ?? 'http://localhost:5173/oauth/callback',
