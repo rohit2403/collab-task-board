@@ -1,0 +1,116 @@
+// Prisma schema for the Real-Time Collaborative Task Board
+// Docs: https://www.prisma.io/docs
+
+generator client {
+  provider      = "prisma-client-js"
+  // "native" for local dev; the musl target is needed for Alpine-based Docker images.
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  // Optional: OAuth-only accounts (Google/GitHub) have no local password.
+  passwordHash String?  @map("password_hash")
+  name         String
+  avatarUrl    String?  @map("avatar_url")
+  // Social-login linkage. Null for classic email/password accounts.
+  provider     String?
+  providerId   String?  @map("provider_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  ownedBoards  Board[]        @relation("BoardOwner")
+  memberships  BoardMember[]
+  assignedCards Card[]        @relation("CardAssignee")
+  activities   ActivityLog[]
+
+  // NULLs are distinct in Postgres, so many local accounts (null, null) coexist.
+  @@unique([provider, providerId])
+  @@map("users")
+}
+
+model Board {
+  id        String   @id @default(uuid())
+  ownerId   String   @map("owner_id")
+  title     String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  owner      User          @relation("BoardOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members    BoardMember[]
+  lists      List[]
+  activities ActivityLog[]
+
+  @@index([ownerId])
+  @@map("boards")
+}
+
+model BoardMember {
+  id       String @id @default(uuid())
+  boardId  String @map("board_id")
+  userId   String @map("user_id")
+  role     Role   @default(EDITOR)
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([boardId, userId])
+  @@index([userId])
+  @@map("board_members")
+}
+
+model List {
+  id       String @id @default(uuid())
+  boardId  String @map("board_id")
+  title    String
+  // Fractional position enables cheap reordering without touching siblings.
+  position Float
+
+  board Board  @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  cards Card[]
+
+  @@index([boardId])
+  @@map("lists")
+}
+
+model Card {
+  id          String   @id @default(uuid())
+  listId      String   @map("list_id")
+  title       String
+  description String?  @db.Text
+  position    Float
+  assignedTo  String?  @map("assigned_to")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  list     List  @relation(fields: [listId], references: [id], onDelete: Cascade)
+  assignee User? @relation("CardAssignee", fields: [assignedTo], references: [id], onDelete: SetNull)
+
+  @@index([listId])
+  @@map("cards")
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid())
+  boardId   String   @map("board_id")
+  userId    String   @map("user_id")
+  action    String
+  entityId  String?  @map("entity_id")
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([boardId])
+  @@map("activity_log")
+}

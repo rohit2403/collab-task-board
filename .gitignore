@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Env files (never commit real secrets)
+.env
+.env.*
+!.env.example
+!.env.test.example
+
+# Build output
+dist/
+build/
+coverage/
+
+# Prisma
+prisma/*.db
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/

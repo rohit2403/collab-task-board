@@ -1,0 +1,10 @@
+# Normalize line endings — repo stores LF, which is what Linux hosts expect.
+* text=auto eol=lf
+
+# Binary files should never be modified.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
